@@ -159,6 +159,13 @@ pub(super) fn build_byok_config_section(s: &CompanionState, k: &Kit, stack: bool
 
 pub(super) fn provider_button(s: &CompanionState, p: &ProviderStatus, k: &Kit, prefix: &str) -> El {
     let kind = p.kind.clone();
+    if kind.is_local() {
+        return Button::new("Local · no login")
+            .variant(ButtonVariant::GhostMuted)
+            .disabled(true)
+            .build(k)
+            .key(format!("{prefix}-{}", p.id));
+    }
     if kind.is_byok() {
         let pk = kind.clone();
         return Button::new("Configure API")
@@ -217,7 +224,9 @@ pub(super) fn provider_button(s: &CompanionState, p: &ProviderStatus, k: &Kit, p
 pub(super) fn provider_settings(s: &CompanionState, k: &Kit, stack: bool) -> El {
     let mut roster = col().w_full();
     for p in &s.providers {
-        let (status, color) = if p.kind.is_byok() {
+        let (status, color) = if p.kind.is_local() {
+            ("Local", text_muted())
+        } else if p.kind.is_byok() {
             ("Built in", text_muted())
         } else if p.needs_update().is_some() {
             ("Outdated", warning_color())

@@ -454,6 +454,7 @@ fn account_script_passes_arguments_and_reports_the_exit_code() {
 
 fn auth_args(kind: &ProviderKind, logout: bool) -> Result<Vec<&'static str>> {
     ensure!(!kind.is_byok(), "Use API settings for this provider.");
+    ensure!(!kind.is_local(), "MiniCPM-o is local: start llama-omni-server on 127.0.0.1:19095; no login.");
     // Pi uses interactive /login and /logout commands inside its terminal.
     if *kind == ProviderKind::Pi { return Ok(vec![]); }
     let mut args: Vec<_> = login_command_for_provider(kind).split_whitespace().skip(1).collect();

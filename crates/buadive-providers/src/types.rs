@@ -122,6 +122,11 @@ impl ProviderCapabilities {
                 supports_sidecar_compaction: false,
                 supports_persistent_session: false,
             },
+            ProviderKind::MiniCpmLocal => Self {
+                supports_streaming_actions: true,
+                supports_sidecar_compaction: false,
+                supports_persistent_session: true,
+            },
         }
     }
 }

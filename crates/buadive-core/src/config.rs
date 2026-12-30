@@ -17,6 +17,7 @@ pub enum ProviderKind {
     AnthropicByok,
     GeminiByok,
     FreebuffByok,
+    MiniCpmLocal,
 }
 
 impl ProviderKind {
@@ -47,6 +48,7 @@ impl ProviderKind {
             ProviderKind::AnthropicByok,
             ProviderKind::GeminiByok,
             ProviderKind::FreebuffByok,
+            ProviderKind::MiniCpmLocal,
         ]
     }
 
@@ -64,6 +66,7 @@ impl ProviderKind {
             ProviderKind::AnthropicByok => "anthropic-byok",
             ProviderKind::GeminiByok => "gemini-byok",
             ProviderKind::FreebuffByok => "freebuff-byok",
+            ProviderKind::MiniCpmLocal => "minicpm-local",
         }
     }
 
@@ -81,6 +84,7 @@ impl ProviderKind {
             ProviderKind::AnthropicByok => "Anthropic (BYOK)",
             ProviderKind::GeminiByok => "Gemini (BYOK)",
             ProviderKind::FreebuffByok => "Freebuff (Codebuff SDK)",
+            ProviderKind::MiniCpmLocal => "MiniCPM-o (local)",
         }
     }
 
@@ -98,6 +102,7 @@ impl ProviderKind {
             ProviderKind::AnthropicByok => "Anthropic",
             ProviderKind::GeminiByok => "Gemini",
             ProviderKind::FreebuffByok => "Freebuff",
+            ProviderKind::MiniCpmLocal => "MiniCPM",
         }
     }
 
@@ -115,6 +120,7 @@ impl ProviderKind {
             "anthropic" | "anthropic-byok" => Some(ProviderKind::AnthropicByok),
             "freebuff" | "freebuff-byok" => Some(ProviderKind::FreebuffByok),
             "gemini" | "gemini-byok" => Some(ProviderKind::GeminiByok),
+            "minicpm" | "minicpm-local" => Some(ProviderKind::MiniCpmLocal),
             _ => None,
         }
     }
@@ -124,6 +130,10 @@ impl ProviderKind {
             self,
             ProviderKind::OpenAiByok | ProviderKind::AnthropicByok | ProviderKind::GeminiByok | ProviderKind::FreebuffByok
         )
+    }
+
+    pub fn is_local(&self) -> bool {
+        matches!(self, Self::MiniCpmLocal)
     }
 
     pub fn supports_cli_isolation(&self) -> bool {

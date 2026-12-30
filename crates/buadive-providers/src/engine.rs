@@ -137,7 +137,7 @@ impl ProviderEngine {
             ProviderKind::Kiro => Some("Starting Kiro CLI…"),
             ProviderKind::Grok => Some("Starting Grok CLI…"),
             ProviderKind::Pi => Some("Starting Pi CLI…"),
-            ProviderKind::OpenAiByok | ProviderKind::AnthropicByok | ProviderKind::GeminiByok | ProviderKind::FreebuffByok => None,
+            ProviderKind::OpenAiByok | ProviderKind::AnthropicByok | ProviderKind::GeminiByok | ProviderKind::FreebuffByok | ProviderKind::MiniCpmLocal => None,
         }
     }
 
@@ -454,6 +454,9 @@ impl ProviderEngine {
         req: &TurnRequest,
         delta_tx: Option<mpsc::UnboundedSender<TurnDelta>>,
     ) -> Result<TurnResponse> {
+        if kind.is_local() {
+            anyhow::bail!("MiniCPM-o (local) is game-reflex only in v1: start llama-omni-server on 127.0.0.1:19095 and use the game reflex loop; general agent turns are not routed to it yet");
+        }
         if kind.is_byok() {
             return self.warm_byok.send_turn(kind, byok, req, delta_tx).await;
         }
