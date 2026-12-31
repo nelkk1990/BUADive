@@ -14,8 +14,8 @@
 
 use anyhow::Result;
 use buadive_providers::minicpm::{GameDecision, MiniCpmClient, MiniCpmConfig};
-use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
 
 #[derive(Debug, Clone)]

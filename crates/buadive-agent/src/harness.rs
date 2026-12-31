@@ -464,6 +464,88 @@ impl AgentHarness {
             st.last_run_id = Some(run_id.clone());
         }
 
+        // Fork addition: MiniCPM game-reflex trigger. "play dino with minicpm"
+        // (or "game reflex") bypasses the cloud provider turn entirely and runs
+        // the local capture -> llama-omni-server -> keypress loop for 60s or
+        // until the user cancels (Stop/Esc via the steering hub).
+        {
+            let goal_lc = input.text.to_ascii_lowercase();
+            let wants_reflex = goal_lc.contains("game reflex")
+                || (goal_lc.contains("dino") && goal_lc.contains("minicpm"));
+            if wants_reflex {
+                let stop = Arc::new(std::sync::atomic::AtomicBool::new(false));
+                let watcher = {
+                    let stop = Arc::clone(&stop);
+                    let hub = self.hub.clone();
+                    tokio::spawn(async move {
+                        while !stop.load(std::sync::atomic::Ordering::Relaxed) {
+                            if hub.is_cancelled() {
+                                stop.store(true, std::sync::atomic::Ordering::Relaxed);
+                                break;
+                            }
+                            tokio::time::sleep(Duration::from_millis(100)).await;
+                        }
+                    })
+                };
+                let mc_cfg = buadive_providers::minicpm::MiniCpmConfig {
+                    model_label: cfg.model.clone(),
+                    ..Default::default()
+                };
+                let stats = crate::game_reflex::run_game_reflex(
+                    mc_cfg,
+                    Arc::clone(&stop),
+                    Duration::from_secs(60),
+                    || {
+                        buadive_cursor::capture_screenshot(
+                            buadive_cursor::ScreenResolution::P480,
+                            buadive_cursor::ScreenshotScope::Window,
+                            &[],
+                        )
+                        .map(|shot| shot.base64_data)
+                    },
+                    |key| buadive_cursor::send_hotkey(key),
+                )
+                .await;
+                stop.store(true, std::sync::atomic::Ordering::Relaxed);
+                watcher.abort();
+                let (success, summary) = match stats {
+                    Ok(st) => (
+                        st.decisions > 0,
+                        format!(
+                            "MiniCPM game reflex: {} decisions ({} jumps, {} ducks, {} waits, {} errors), mean {:.0}ms, p95 {}ms, survived {:.1}s",
+                            st.decisions, st.jumps, st.ducks, st.waits, st.errors,
+                            st.mean_latency_ms, st.p95_latency_ms, st.survival_secs
+                        ),
+                    ),
+                    Err(e) => (false, format!("MiniCPM game reflex failed: {e:#}")),
+                };
+                {
+                    let mut st = self.live_status.write();
+                    st.output_text = summary.clone();
+                    st.status_text = summary.clone();
+                }
+                return Ok(AgentRunOutcome {
+                    run_id,
+                    latest_input: input,
+                    used_provider: false,
+                    provider_turns_in_session: 0,
+                    model_signature: "minicpm-local".into(),
+                    model_label: cfg.model.clone(),
+                    history: Vec::new(),
+                    total_history_turns: 0,
+                    compacted: None,
+                    recent_actions: Vec::new(),
+                    success,
+                    summary,
+                    steps_taken: 0,
+                    pending_tasks: Vec::new(),
+                    cancel_epoch: self.hub.cancel_epoch(),
+                    task_record: None,
+                    total_ms: started.elapsed().as_millis() as u64,
+                });
+            }
+        }
+
         let continuation = resume.filter(|prev| prev.run_id == run_id && input.extends(&prev.latest_input));
         let event = if continuation.is_some() {
             TraceEvent::new(offset, TraceEventKind::WordSteer,
