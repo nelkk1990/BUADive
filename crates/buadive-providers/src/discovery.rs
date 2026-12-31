@@ -78,6 +78,7 @@ pub fn command_for_provider(kind: &ProviderKind) -> &'static str {
         ProviderKind::AnthropicByok => "http",
         ProviderKind::FreebuffByok => "node",
         ProviderKind::GeminiByok => "http",
+        ProviderKind::MiniCpmLocal => "llama-omni-server",
     }
 }
 
@@ -95,6 +96,7 @@ pub fn login_command_for_provider(kind: &ProviderKind) -> &'static str {
         ProviderKind::AnthropicByok => "Set Anthropic API key in Settings",
         ProviderKind::FreebuffByok => "Set Codebuff API key in Settings",
         ProviderKind::GeminiByok => "Set Gemini API key in Settings",
+        ProviderKind::MiniCpmLocal => "Start llama-omni-server locally (no login)",
     }
 }
 
@@ -109,6 +111,7 @@ pub fn protocol_for_provider(kind: &ProviderKind) -> &'static str {
         ProviderKind::Grok => "grok-session",
         ProviderKind::Pi => "pi-cli",
         ProviderKind::FreebuffByok => "codebuff-sdk",
+        ProviderKind::MiniCpmLocal => "omni-websocket",
         ProviderKind::OpenAiByok | ProviderKind::AnthropicByok | ProviderKind::GeminiByok => {
             "byok-http-sse"
         }
@@ -214,6 +217,10 @@ pub fn fallback_models(kind: &ProviderKind) -> Vec<ModelInfo> {
             ModelInfo { id: "claude-sonnet-4-6".into(), name: "Claude Sonnet 4.6".into(), description: "".into(), supported_efforts: effort_none() },
         ],
         ProviderKind::FreebuffByok => vec![ModelInfo { id: crate::freebuff::MODEL.into(), name: "Gemini 3.1 Flash Lite".into(), description: "Codebuff API credits".into(), supported_efforts: effort_none() }],
+        ProviderKind::MiniCpmLocal => vec![
+            ModelInfo { id: "minicpm-o-4.5".into(), name: "MiniCPM-o 4.5 (local)".into(), description: "llama-omni-server on 127.0.0.1:19095".into(), supported_efforts: effort_none() },
+            ModelInfo { id: "minicpm-o-5.5".into(), name: "MiniCPM-o 5.5 (local)".into(), description: "llama-omni-server on 127.0.0.1:19095".into(), supported_efforts: effort_none() },
+        ],
         ProviderKind::GeminiByok => vec![
             // First, because free keys allow far more requests a day to this one.
             ModelInfo { id: "gemini-3.5-flash-lite".into(), name: "Gemini 3.5 Flash-Lite".into(), description: "".into(), supported_efforts: effort_none() },
@@ -421,7 +428,7 @@ async fn account_status(
     kind: ProviderKind, exe: Option<PathBuf>, live_discover: bool, id: Option<uuid::Uuid>, known: Option<OutdatedCli>,
 ) -> ProviderStatus {
     let command = command_for_provider(&kind);
-    let installed = kind.is_byok() || exe.is_some();
+    let installed = kind.is_byok() || kind.is_local() || exe.is_some();
     let outdated = match &exe {
         Some(path) => match check_version(&kind, path).await {
             CliVersion::Supported => None,
@@ -450,7 +457,7 @@ async fn account_status(
     let mut models = fallback_models(&kind);
     let mut source = "presets".to_string();
 
-    if live_discover && !kind.is_byok() && outdated.is_none() && signed_in != Some(false) {
+    if live_discover && !kind.is_byok() && !kind.is_local() && outdated.is_none() && signed_in != Some(false) {
         if let Some(ref exe_path) = exe {
             if let Ok(Some(live)) = probe_live_models(&kind, exe_path, id).await {
                 if !live.is_empty() {

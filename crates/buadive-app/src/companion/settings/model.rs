@@ -94,7 +94,7 @@ pub(super) fn model_settings(s: &CompanionState, k: &Kit, stack: bool, overlays:
         .unwrap_or_else(|| fallback_models(&s.cfg_snapshot.provider));
     let mut supported_efforts: Vec<ReasoningEffort> = if matches!(
         s.cfg_snapshot.provider,
-        ProviderKind::AnthropicByok | ProviderKind::FreebuffByok
+        ProviderKind::AnthropicByok | ProviderKind::FreebuffByok | ProviderKind::MiniCpmLocal
     ) {
         Vec::new()
     } else {
@@ -529,7 +529,8 @@ pub(super) fn model_settings(s: &CompanionState, k: &Kit, stack: bool, overlays:
             } else if let Some(p) = active_provider {
                 let update = p.needs_update().map(|old| old.message(p.kind.short_name()));
                 let note = s.connection_note.as_deref().or(update.as_deref()).unwrap_or_else(|| {
-                    if p.signed_in == Some(true) { p.account_email.as_deref().unwrap_or("Signed in on this computer") }
+                    if p.kind.is_local() { "Local llama-omni-server on 127.0.0.1:19095. No login. Game-reflex only in v1." }
+                    else if p.signed_in == Some(true) { p.account_email.as_deref().unwrap_or("Signed in on this computer") }
                     else if p.signed_in == Some(false) { "Sign in to connect your account." }
                     else if p.installed { "Manage access in the provider window." }
                     else if crate::dependencies::package(&p.kind).is_some() { crate::dependencies::INSTALL_NOTE }

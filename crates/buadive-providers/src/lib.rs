@@ -10,6 +10,7 @@ pub mod engine;
 mod freebuff;
 pub mod jev;
 pub mod local_reflex;
+pub mod minicpm;
 pub mod onejev;
 pub mod readiness;
 pub mod ril;
